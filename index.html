@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>E-RTmo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <style>
+        body { margin:0; background:#000; color:white; font-family:sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; }
+        #reader { width: 100%; max-width: 500px; }
+        .btn-cancel { margin-top:20px; padding:10px 20px; background:#d93025; color:white; border:none; border-radius:20px; font-weight:bold; cursor:pointer; }
+    </style>
+</head>
+<body>
+    <div id="reader"></div>
+    <p>Arahkan kamera ke QR Warga</p>
+    <button class="btn-cancel" onclick="goBack()">BATAL</button>
+
+    <script>
+        // AMBIL URL APLIKASI GAS DARI PARAMETER
+        const urlParams = new URLSearchParams(window.location.search);
+        const returnUrl = urlParams.get('return');
+
+        function onScanSuccess(decodedText, decodedResult) {
+            // STOP KAMERA
+            html5QrcodeScanner.clear();
+            
+            // REDIRECT BALIK KE APPS SCRIPT DENGAN HASIL
+            // Format: url_gas?q=HASIL_QR
+            if(returnUrl) {
+                window.location.href = returnUrl + "?q=" + encodeURIComponent(decodedText);
+            } else {
+                alert("Hasil: " + decodedText + "\n(URL Return tidak ditemukan)");
+            }
+        }
+
+        var html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
+        html5QrcodeScanner.render(onScanSuccess);
+
+        function goBack() {
+            if(returnUrl) window.location.href = returnUrl;
+        }
+    </script>
+</body>
+</html>
