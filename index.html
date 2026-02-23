@@ -1,44 +1,159 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>E-RTmo</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Font & Icon -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Library Scanner -->
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
     <style>
-        body { margin:0; background:#000; color:white; font-family:sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; }
-        #reader { width: 100%; max-width: 500px; }
-        .btn-cancel { margin-top:20px; padding:10px 20px; background:#d93025; color:white; border:none; border-radius:20px; font-weight:bold; cursor:pointer; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+        
+        body { 
+            background-color: #101935; /* Dark Blue Theme */
+            color: white; 
+            height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* Header Logo */
+        .brand {
+            position: absolute; top: 20px;
+            font-size: 24px; font-weight: 700; 
+            opacity: 0.9;
+        }
+        .brand span { color: #ff9f1c; }
+
+        /* Area Kamera */
+        .scan-area {
+            position: relative;
+            width: 280px; height: 280px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 0 0 1000px rgba(0, 0, 0, 0.7); /* Efek Gelap Sekeliling */
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        /* Garis Scan Animasi */
+        .scan-line {
+            position: absolute; top: 0; left: 0; width: 100%; height: 3px;
+            background: #ff9f1c;
+            box-shadow: 0 0 10px #ff9f1c;
+            animation: scanMove 2s infinite linear;
+            z-index: 10;
+        }
+
+        /* Div Asli Library (Disembunyikan UI-nya, diambil videonya saja) */
+        #reader { width: 100%; height: 100%; object-fit: cover; }
+        #reader video { object-fit: cover; border-radius: 20px; }
+
+        /* Instruksi */
+        .instruction {
+            position: absolute; bottom: 100px;
+            text-align: center; font-size: 13px; color: #ccc;
+            padding: 0 20px; line-height: 1.5;
+        }
+
+        /* Tombol Batal */
+        .btn-cancel {
+            position: absolute; bottom: 30px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white; padding: 12px 25px;
+            border-radius: 30px; font-size: 14px; font-weight: 600;
+            cursor: pointer; display: flex; align-items: center; gap: 8px;
+            transition: background 0.2s;
+        }
+        .btn-cancel:active { background: rgba(255, 255, 255, 0.3); }
+
+        @keyframes scanMove {
+            0% { top: 0; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
     </style>
 </head>
 <body>
-    <div id="reader"></div>
-    <p>Arahkan kamera ke QR Warga</p>
-    <button class="btn-cancel" onclick="goBack()">BATAL</button>
+
+    <div class="brand">RT<span>mo</span></div>
+
+    <!-- Area Fokus Kamera -->
+    <div class="scan-area">
+        <div class="scan-line"></div>
+        <div id="reader"></div>
+    </div>
+
+    <p class="instruction">Arahkan kamera ke <b>QR Code Warga</b><br>Pastikan cahaya cukup terang.</p>
+
+    <button class="btn-cancel" onclick="goBack()">
+        <i class="fas fa-times"></i> BATALKAN
+    </button>
 
     <script>
-        // AMBIL URL APLIKASI GAS DARI PARAMETER
         const urlParams = new URLSearchParams(window.location.search);
         const returnUrl = urlParams.get('return');
 
         function onScanSuccess(decodedText, decodedResult) {
-            // STOP KAMERA
-            html5QrcodeScanner.clear();
+            html5QrcodeScanner.clear(); // Matikan kamera
             
-            // REDIRECT BALIK KE APPS SCRIPT DENGAN HASIL
-            // Format: url_gas?q=HASIL_QR
-            if(returnUrl) {
-                window.location.href = returnUrl + "?q=" + encodeURIComponent(decodedText);
-            } else {
-                alert("Hasil: " + decodedText + "\n(URL Return tidak ditemukan)");
-            }
+            // Tampilkan Loading
+            document.body.innerHTML = `
+                <div style="text-align:center;">
+                    <i class="fas fa-check-circle" style="font-size:60px; color:#2ecc71; margin-bottom:20px;"></i>
+                    <h3 style="font-family:'Poppins';">Berhasil!</h3>
+                    <p style="font-family:'Poppins'; color:#ccc; font-size:12px;">Kembali ke aplikasi...</p>
+                </div>
+            `;
+
+            // Redirect Balik
+            setTimeout(() => {
+                if(returnUrl) {
+                    window.location.href = returnUrl + "?q=" + encodeURIComponent(decodedText);
+                } else {
+                    alert("Hasil: " + decodedText);
+                }
+            }, 800); // Jeda dikit biar user lihat centang hijau
         }
 
-        var html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
+        // Config Scanner (Tanpa Tombol Bawaan Library yang Jelek)
+        var html5QrcodeScanner = new Html5QrcodeScanner(
+            "reader", 
+            { 
+                fps: 10, 
+                qrbox: { width: 250, height: 250 },
+                aspectRatio: 1.0,
+                showTorchButtonIfSupported: true 
+            },
+            /* verbose= */ false
+        );
+        
         html5QrcodeScanner.render(onScanSuccess);
 
         function goBack() {
             if(returnUrl) window.location.href = returnUrl;
+            else history.back();
         }
     </script>
+
+    <!-- Hack CSS untuk menyembunyikan elemen UI bawaan Library yang jelek -->
+    <style>
+        #reader__dashboard_section_csr span, 
+        #reader__dashboard_section_swaplink { display: none !important; }
+        #reader__scan_region { background: transparent !important; }
+        video { border-radius: 20px !important; }
+    </style>
+
 </body>
 </html>
